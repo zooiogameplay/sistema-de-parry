@@ -1,7 +1,7 @@
 {
   "id": "com.example.my_mod",
-  "name": "My Mod",
-  "version": "@PROJECT_VERSION@",
+  "name": "sistema de perry",
+  "version": "0.1",
   "author": "You",
   "description": "An example Dusklight mod"
 }
