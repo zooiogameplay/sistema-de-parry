@@ -21,21 +21,16 @@ static bool g_was_guarding = false;
 static bool g_parry_window_active = false;
 static bool g_trigger_auto_attack = false;
 
-// Hook na função que o jogo chama quando um golpe acerta o escudo do Link
-DEFINE_HOOK(daAlink_c::procGuardSlipInit, GuardSlipInit);
+// Hook com '&' na função de impacto no escudo
+DEFINE_HOOK(&daAlink_c::procGuardSlipInit, GuardSlipInit);
 
-static HookAction on_guard_slip_pre(ModContext*, void* args, void*, void*) {
+static HookAction on_guard_slip_pre(ModContext*, void*, void*, void*) {
     if (g_parry_window_active && g_guard_frames <= PARRY_WINDOW_FRAMES) {
         g_parry_hits++;
         if (g_parry_hits >= PARRY_REQUIRED_HITS) {
-            // Reseta os contadores e agenda o ataque automático imediato
             g_parry_window_active = false;
             g_parry_hits = 0;
             g_trigger_auto_attack = true;
-
-            // Cancela o recuo/atordoamento do escudo (retorno 0 = golpe defendido sem recuo)
-            mods::set_return<int>(args, 0);
-            return HOOK_RETURN;
         }
     }
     return HOOK_CONTINUE;
@@ -45,7 +40,7 @@ extern "C" {
 MOD_EXPORT ModResult mod_initialize(ModError*) {
     ModResult res = mods::hook::add_pre<GuardSlipInit>(on_guard_slip_pre);
     if (res != MOD_OK) {
-        mods::log::error("Falha ao registrar hook em daAlink_c::procGuardSlipInit");
+        mods::log::error("Falha ao registrar hook em procGuardSlipInit");
         return res;
     }
 
@@ -59,9 +54,10 @@ MOD_EXPORT ModResult mod_update(ModError*) {
         return MOD_OK;
     }
 
-    // Dispara o ataque de punição automaticamente após o parry bem-sucedido
+    // Cancela o recuo e dispara o ataque de punição automaticamente
     if (g_trigger_auto_attack) {
         g_trigger_auto_attack = false;
+        link->mNormalSpeed = 0.0f;
         link->procGuardAttackInit();
         return MOD_OK;
     }
@@ -78,7 +74,6 @@ MOD_EXPORT ModResult mod_update(ModError*) {
         } else if (g_parry_window_active) {
             g_guard_frames++;
             if (g_guard_frames > PARRY_WINDOW_FRAMES) {
-                // Passou dos 45 frames segurando o escudo: fecha a janela
                 g_parry_window_active = false;
             }
         }
