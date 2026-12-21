@@ -12,7 +12,7 @@ IMPORT_SERVICE(LogService, svc_log);
 IMPORT_SERVICE(HookService, svc_hook);
 
 // Configurações do Parry
-static constexpr int PARRY_WINDOW_FRAMES = 45; // Janela de 45 frames durante o golpe de escudo
+static constexpr int PARRY_WINDOW_FRAMES = 90; // Janela de 45 frames durante o golpe de escudo
 static constexpr int PARRY_REQUIRED_HITS = 1;  // 1 choque com ataque inimigo para punir
 
 // Tipo de golpe finalizador correspondente ao Saque Mortal (Mortal Draw)
@@ -48,7 +48,7 @@ MOD_EXPORT ModResult mod_initialize(ModError*) {
         return MOD_ERROR;
     }
 
-    mods::log::info("Shield Attack Clash -> Saque Mortal (45f / 1-Hit + Invencibilidade) carregado!");
+    mods::log::info("Shield Attack Clash -> Saque Mortal (90f / 1-Hit + Invencibilidade) carregado!");
     return MOD_OK;
 }
 
