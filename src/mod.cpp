@@ -13,7 +13,7 @@ IMPORT_SERVICE(HookService, svc_hook);
 
 // Configurações do Parry
 static constexpr int PARRY_WINDOW_FRAMES = 45; // Janela de 45 frames durante o golpe de escudo
-static constexpr int PARRY_REQUIRED_HITS = 1;  // 1 tentativa de golpe do oponente para punir
+static constexpr int PARRY_REQUIRED_HITS = 1;  // 1 choque com ataque inimigo para punir
 
 // Tipo de golpe finalizador correspondente ao Saque Mortal (Mortal Draw)
 static constexpr int CUT_FINISH_MORTAL_DRAW = 4;
@@ -24,11 +24,8 @@ static bool g_in_shield_attack = false;
 static bool g_parry_triggered = false;
 static bool g_punish_invincible = false;
 
-// Hook 1: oponente acertou o escudo do Link durante a janela do ataque de escudo
-DEFINE_HOOK(&daAlink_c::procGuardSlipInit, GuardSlipInit);
-
-// Hook 2: oponente tentou causar dano direto no Link durante a janela do ataque de escudo
-DEFINE_HOOK(&daAlink_c::procDamageInit, DamageInit);
+// Hook raiz de qualquer colisão de ataque recebida pelo Link
+DEFINE_HOOK(&daAlink_c::tgHitCallback, TgHitCallback);
 
 static void register_incoming_attack() {
     if (g_in_shield_attack && g_shield_attack_frames <= PARRY_WINDOW_FRAMES) {
@@ -39,29 +36,19 @@ static void register_incoming_attack() {
     }
 }
 
-static HookAction on_guard_slip_pre(ModContext*, void*, void*, void*) {
-    register_incoming_attack();
-    return HOOK_CONTINUE;
-}
-
-static HookAction on_damage_pre(ModContext*, void*, void*, void*) {
+static HookAction on_tg_hit_pre(ModContext*, void*, void*, void*) {
     register_incoming_attack();
     return HOOK_CONTINUE;
 }
 
 extern "C" {
 MOD_EXPORT ModResult mod_initialize(ModError*) {
-    if (mods::hook::add_pre<GuardSlipInit>(on_guard_slip_pre) != MOD_OK) {
-        mods::log::error("Falha ao registrar hook em procGuardSlipInit");
+    if (mods::hook::add_pre<TgHitCallback>(on_tg_hit_pre) != MOD_OK) {
+        mods::log::error("Falha ao registrar hook em tgHitCallback");
         return MOD_ERROR;
     }
 
-    if (mods::hook::add_pre<DamageInit>(on_damage_pre) != MOD_OK) {
-        mods::log::error("Falha ao registrar hook em procDamageInit");
-        return MOD_ERROR;
-    }
-
-    mods::log::info("Parry Reativo de Escudo -> Saque Mortal (45f / 1-Hit + Invencibilidade) carregado!");
+    mods::log::info("Shield Attack Clash -> Saque Mortal (45f / 1-Hit + Invencibilidade) carregado!");
     return MOD_OK;
 }
 
@@ -86,7 +73,6 @@ MOD_EXPORT ModResult mod_update(ModError*) {
 
     if (is_shield_attacking) {
         if (!g_in_shield_attack) {
-            // Iniciou o ataque de escudo: abre a janela de 45 frames
             g_in_shield_attack = true;
             g_shield_attack_frames = 0;
             g_parry_hits = 0;
@@ -95,7 +81,15 @@ MOD_EXPORT ModResult mod_update(ModError*) {
             g_shield_attack_frames++;
         }
 
-        // Só dispara se um ataque do oponente tiver atingido você dentro dos 45 frames
+        // Também detecta choque (clash) se o golpe de escudo atingir um alvo que está com ataque ativo
+        if (g_shield_attack_frames <= PARRY_WINDOW_FRAMES && link->mGuardAtCps.ChkAtHit()) {
+            dCcD_GObjInf* hitObj = link->mGuardAtCps.GetAtHitGObj();
+            if (hitObj != NULL && hitObj->ChkAtSet()) {
+                register_incoming_attack();
+            }
+        }
+
+        // Dispara o Saque Mortal com invencibilidade no instante do parry
         if (g_parry_triggered) {
             g_parry_triggered = false;
             g_in_shield_attack = false;
@@ -123,3 +117,4 @@ MOD_EXPORT ModResult mod_shutdown(ModError*) {
     return MOD_OK;
 }
 }
+
