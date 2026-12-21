@@ -81,9 +81,9 @@ MOD_EXPORT ModResult mod_update(ModError*) {
             g_shield_attack_frames++;
         }
 
-        // Também detecta choque (clash) se o golpe de escudo atingir um alvo que está com ataque ativo
+        // Detecta choque (clash) se o golpe de escudo atingir um alvo que está com ataque ativo
         if (g_shield_attack_frames <= PARRY_WINDOW_FRAMES && link->mGuardAtCps.ChkAtHit()) {
-            dCcD_GObjInf* hitObj = link->mGuardAtCps.GetAtHitGObj();
+            cCcD_GObjInf* hitObj = link->mGuardAtCps.GetAtHitGObj();
             if (hitObj != NULL && hitObj->ChkAtSet()) {
                 register_incoming_attack();
             }
@@ -117,4 +117,3 @@ MOD_EXPORT ModResult mod_shutdown(ModError*) {
     return MOD_OK;
 }
 }
-
